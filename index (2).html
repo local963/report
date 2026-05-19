@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alarm Processor — Sites Recovered Within 24h</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1f2937;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #58a6ff, #bc8cff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #fff;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header p { font-size: 13px; color: var(--muted); }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--surface);
+    margin-bottom: 24px;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: #1a2332; }
+  .upload-zone .icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-zone h2 { font-size: 16px; margin-bottom: 6px; }
+  .upload-zone p { color: var(--muted); font-size: 14px; }
+  #fileInput { display: none; }
+  .btn {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #000; margin-top: 16px; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .value { font-size: 28px; font-weight: 700; }
+  .stat.blue .value { color: var(--accent); }
+  .stat.green .value { color: var(--green); }
+  .stat.yellow .value { color: var(--yellow); }
+  .stat.purple .value { color: var(--purple); }
+
+  /* Progress steps */
+  .steps {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .steps h3 { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step-item {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 14px;
+  }
+  .step-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+  }
+  .step-item.done .step-dot { background: var(--green); color: #000; border-color: var(--green); }
+  .step-item.active .step-dot { background: var(--accent); color: #000; border-color: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .step-item.done .step-text { color: var(--muted); text-decoration: line-through; }
+  .step-item.active .step-text { color: var(--text); }
+
+  /* Table */
+  .table-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+    margin-bottom: 24px;
+  }
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .table-header h3 { font-size: 15px; font-weight: 600; }
+  .table-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .filter-chip.active { border-color: var(--accent); background: rgba(88,166,255,0.1); color: var(--accent); }
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-red { background: rgba(248,81,73,0.15); color: var(--red); }
+  .badge-yellow { background: rgba(210,153,34,0.15); color: var(--yellow); }
+  .badge-green { background: rgba(63,185,80,0.15); color: var(--green); }
+  .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .downtime-bar {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .bar-bg {
+    height: 6px; border-radius: 3px;
+    background: var(--surface2); flex: 1; min-width: 40px; max-width: 80px;
+  }
+  .bar-fill {
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    transition: width 0.3s;
+  }
+
+  /* Market chart */
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    display: none;
+  }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-label { font-size: 13px; min-width: 50px; color: var(--text); }
+  .bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-value-fill {
+    height: 100%; border-radius: 4px;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
+    font-size: 11px; font-weight: 700; color: #000;
+    background: linear-gradient(90deg, var(--accent), var(--purple));
+    min-width: 28px; transition: width 0.6s ease;
+  }
+
+  .pie-list { display: flex; flex-direction: column; gap: 8px; }
+  .pie-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .pie-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .pie-name { flex: 1; color: var(--text); }
+  .pie-count { color: var(--muted); font-size: 12px; }
+
+  .download-bar {
+    background: var(--surface);
+    border: 1px solid var(--green);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .download-bar p { font-size: 14px; }
+  .download-bar .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .error-box {
+    background: rgba(248,81,73,0.1);
+    border: 1px solid rgba(248,81,73,0.3);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 14px;
+    color: var(--red);
+    display: none;
+    margin-bottom: 16px;
+  }
+
+  .search-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .search-input {
+    padding: 6px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    width: 200px;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .container { padding: 16px; }
+    header { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡</div>
+  <div>
+    <h1>Alarm Processor</h1>
+    <p>Sites Recovered Within 24 Hours — Daily Automation Tool</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="icon">📂</div>
+    <h2>Upload your EventHistory CSV or Excel file</h2>
+    <p>Drag & drop or click to select · CSV or XLSX supported · ~500 rows</p>
+    <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Choose File</button>
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="steps" id="stepsBox">
+    <h3>Processing pipeline</h3>
+    <div class="step-list" id="stepList">
+      <div class="step-item" id="s1"><div class="step-dot">1</div><span class="step-text">Reading file & skipping metadata rows 1–15</span></div>
+      <div class="step-item" id="s2"><div class="step-dot">2</div><span class="step-text">Extracting columns: Location, Specific Problem, Time, Clear Time</span></div>
+      <div class="step-item" id="s3"><div class="step-dot">3</div><span class="step-text">Filtering target alarm types (Protocol Alarm, amf-communication-fail, service-off, cbrs-unauthorized, fcp optic-transceiver-rx-los)</span></div>
+      <div class="step-item" id="s4"><div class="step-dot">4</div><span class="step-text">Calculating downtime (Clear Time − Time), keeping > 50 mins</span></div>
+      <div class="step-item" id="s5"><div class="step-dot">5</div><span class="step-text">Extracting Market (first 3 chars of Location), removing duplicate sites</span></div>
+      <div class="step-item" id="s6"><div class="step-dot">6</div><span class="step-text">Sorting by downtime (largest first) &amp; preparing output</span></div>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBar" style="display:none">
+    <div class="stat blue"><div class="label">Total Sites</div><div class="value" id="st1">—</div></div>
+    <div class="stat green"><div class="label">Markets</div><div class="value" id="st2">—</div></div>
+    <div class="stat yellow"><div class="label">Avg Downtime</div><div class="value" id="st3">—</div></div>
+    <div class="stat purple"><div class="label">Max Downtime</div><div class="value" id="st4">—</div></div>
+  </div>
+
+  <div class="download-bar" id="downloadBar">
+    <div>
+      <p>✅ Processing complete — output ready</p>
+      <p class="sub" id="downloadSub"></p>
+    </div>
+    <button class="btn btn-green" onclick="downloadExcel()">⬇ Download Excel</button>
+  </div>
+
+  <div class="charts">
+    <div class="chart-card" id="marketChart">
+      <h3>Sites by Market</h3>
+      <div class="bar-chart" id="marketBars"></div>
+    </div>
+    <div class="chart-card" id="problemChart">
+      <h3>Alarm type breakdown</h3>
+      <div class="pie-list" id="problemList"></div>
+    </div>
+  </div>
+
+  <div class="table-section" id="tableSection">
+    <div class="table-header">
+      <h3>Processed results</h3>
+      <div class="search-bar">
+        <input class="search-input" id="searchInput" type="text" placeholder="Search site or market…" oninput="renderTable()">
+        <div class="table-filters" id="marketFilters"></div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Market</th>
+            <th>Site</th>
+            <th>Specific Problem</th>
+            <th>Alarm Time</th>
+            <th>Clear Time</th>
+            <th>Total Downtime</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let processedData = [];
+let activeMarket = 'ALL';
+
+const ALARM_KEYWORDS = [
+  'protocol status alarm',
+  'protocol alarm',
+  'communication fail',
+  'amf-communication-fail',
+  'amf communication fail',
+  'service-off',
+  'service off',
+  'cbrs-unauthorized',
+  'cbrs unauthorized',
+  'fcp optic-transceiver-rx-los',
+  'optic-transceiver-rx-los',
+  'optic transceiver rx los'
+];
+
+function matchAlarm(val) {
+  if (!val) return false;
+  const v = val.toLowerCase().trim();
+  return ALARM_KEYWORDS.some(k => v.includes(k));
+}
+
+function parseDateTime(val) {
+  if (!val) return null;
+  if (val instanceof Date) return isNaN(val) ? null : val;
+  if (typeof val === 'number') {
+    const d = XLSX.SSF.parse_date_code(val);
+    if (d) return new Date(d.y, d.m - 1, d.d, d.H, d.M, d.S);
+  }
+  const s = String(val).trim();
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function fmtDuration(mins) {
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins % 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function fmtDateTime(d) {
+  if (!d) return '—';
+  return d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+
+function setStep(n, state) {
+  const el = document.getElementById('s' + n);
+  el.className = 'step-item ' + state;
+  if (state === 'done') el.querySelector('.step-dot').textContent = '✓';
+}
+
+async function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+const uz = document.getElementById('uploadZone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  b.textContent = '⚠ ' + msg;
+  b.style.display = 'block';
+}
+
+async function processFile(file) {
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('stepsBox').style.display = 'block';
+  document.getElementById('statsBar').style.display = 'none';
+  document.getElementById('downloadBar').style.display = 'none';
+  document.getElementById('tableSection').style.display = 'none';
+  document.getElementById('marketChart').style.display = 'none';
+  document.getElementById('problemChart').style.display = 'none';
+  for (let i = 1; i <= 6; i++) { document.getElementById('s'+i).className = 'step-item'; document.getElementById('s'+i).querySelector('.step-dot').textContent = i; }
+
+  try {
+    setStep(1, 'active');
+    await delay(400);
+
+    const buf = await file.arrayBuffer();
+    let rows;
+
+    if (file.name.endsWith('.csv')) {
+      const text = new TextDecoder().decode(buf);
+      const lines = text.split(/\r?\n/);
+      const dataLines = lines.slice(15);
+      rows = dataLines.map(l => l.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+    } else {
+      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const all = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm:ss' });
+      rows = all.slice(15);
+    }
+
+    if (!rows || rows.length < 2) { showError('No data found after row 15. Check your file.'); return; }
+    setStep(1, 'done');
+
+    setStep(2, 'active');
+    await delay(400);
+
+    const header = rows[0].map(h => String(h || '').trim().toLowerCase());
+    const idx = name => header.findIndex(h => h.includes(name));
+
+    const iLoc = idx('location');
+    const iProb = idx('specific');
+    const iTime = idx('time');
+    const iClear = idx('clear time');
+
+    if (iLoc === -1 || iProb === -1 || iTime === -1 || iClear === -1) {
+      showError(`Could not find required columns. Found: ${rows[0].join(', ')}`);
+      return;
+    }
+    setStep(2, 'done');
+
+    setStep(3, 'active');
+    await delay(400);
+
+    const filtered = [];
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || row.length < 4) continue;
+      const prob = String(row[iProb] || '').trim();
+      if (!matchAlarm(prob)) continue;
+      filtered.push({ loc: String(row[iLoc] || '').trim(), prob, timeRaw: row[iTime], clearRaw: row[iClear] });
+    }
+
+    if (filtered.length === 0) {
+      showError('No matching alarm types found. Check your Specific Problem column values.');
+      return;
+    }
+    setStep(3, 'done');
+
+    setStep(4, 'active');
+    await delay(400);
+
+    const withDowntime = [];
+    for (const r of filtered) {
+      const t = parseDateTime(r.timeRaw);
+      const c = parseDateTime(r.clearRaw);
+      if (!t || !c) continue;
+      const mins = (c - t) / 60000;
+      if (mins <= 50) continue;
+      withDowntime.push({ ...r, timeD: t, clearD: c, mins });
+    }
+
+    if (withDowntime.length === 0) {
+      showError('No alarms found with downtime > 50 minutes.');
+      return;
+    }
+    setStep(4, 'done');
+
+    setStep(5, 'active');
+    await delay(400);
+
+    const seen = new Set();
+    const unique = [];
+    for (const r of withDowntime) {
+      const site = r.loc.replace(/^\//, '').split('/')[0] || r.loc;
+      const market = r.loc.replace(/^\//, '').substring(0, 3).toUpperCase();
+      const key = site;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push({ market, site, prob: r.prob, timeD: r.timeD, clearD: r.clearD, mins: r.mins });
+    }
+    setStep(5, 'done');
+
+    setStep(6, 'active');
+    await delay(400);
+
+    unique.sort((a, b) => b.mins - a.mins);
+    processedData = unique;
+    setStep(6, 'done');
+
+    await delay(300);
+    renderDashboard();
+
+  } catch (err) {
+    showError('Error processing file: ' + err.message);
+    console.error(err);
+  }
+}
+
+function renderDashboard() {
+  if (!processedData.length) return;
+
+  const total = processedData.length;
+  const markets = [...new Set(processedData.map(r => r.market))].sort();
+  const avgMins = processedData.reduce((s, r) => s + r.mins, 0) / total;
+  const maxMins = Math.max(...processedData.map(r => r.mins));
+
+  document.getElementById('st1').textContent = total;
+  document.getElementById('st2').textContent = markets.length;
+  document.getElementById('st3').textContent = fmtDuration(avgMins);
+  document.getElementById('st4').textContent = fmtDuration(maxMins);
+  document.getElementById('statsBar').style.display = 'grid';
+
+  const sub = `${total} sites · ${markets.length} markets · max downtime ${fmtDuration(maxMins)}`;
+  document.getElementById('downloadSub').textContent = sub;
+  document.getElementById('downloadBar').style.display = 'flex';
+
+  // Market filter chips
+  const fc = document.getElementById('marketFilters');
+  fc.innerHTML = '';
+  ['ALL', ...markets].forEach(m => {
+    const c = document.createElement('button');
+    c.className = 'filter-chip' + (m === 'ALL' ? ' active' : '');
+    c.textContent = m;
+    c.onclick = () => { activeMarket = m; document.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); renderTable(); };
+    fc.appendChild(c);
+  });
+
+  // Market bar chart
+  const marketCount = {};
+  processedData.forEach(r => { marketCount[r.market] = (marketCount[r.market] || 0) + 1; });
+  const maxC = Math.max(...Object.values(marketCount));
+  const mb = document.getElementById('marketBars');
+  mb.innerHTML = '';
+  Object.entries(marketCount).sort((a,b)=>b[1]-a[1]).forEach(([m, c]) => {
+    const pct = Math.round((c / maxC) * 100);
+    mb.innerHTML += `<div class="bar-row"><span class="bar-label">${m}</span><div class="bar-track"><div class="bar-value-fill" style="width:${pct}%">${c}</div></div></div>`;
+  });
+
+  // Problem pie list
+  const colors = ['#58a6ff','#3fb950','#d29922','#f85149','#bc8cff','#79c0ff'];
+  const probCount = {};
+  processedData.forEach(r => {
+    const k = r.prob.length > 28 ? r.prob.substring(0, 28) + '…' : r.prob;
+    probCount[k] = (probCount[k] || 0) + 1;
+  });
+  const pl = document.getElementById('problemList');
+  pl.innerHTML = '';
+  Object.entries(probCount).sort((a,b)=>b[1]-a[1]).slice(0, 8).forEach(([p, c], i) => {
+    pl.innerHTML += `<div class="pie-row"><div class="pie-dot" style="background:${colors[i%colors.length]}"></div><span class="pie-name">${p}</span><span class="pie-count">${c}</span></div>`;
+  });
+
+  document.getElementById('marketChart').style.display = 'block';
+  document.getElementById('problemChart').style.display = 'block';
+  document.getElementById('tableSection').style.display = 'block';
+  renderTable();
+}
+
+function renderTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const data = processedData.filter(r => {
+    if (activeMarket !== 'ALL' && r.market !== activeMarket) return false;
+    if (search && !r.site.toLowerCase().includes(search) && !r.market.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const maxMins = Math.max(...processedData.map(r => r.mins));
+  const body = document.getElementById('tableBody');
+
+  body.innerHTML = data.map((r, i) => {
+    const pct = Math.round((r.mins / maxMins) * 100);
+    let badge = `<span class="badge badge-red">Critical</span>`;
+    if (r.mins < 120) badge = `<span class="badge badge-yellow">Moderate</span>`;
+    if (r.mins < 70) badge = `<span class="badge badge-blue">Minor</span>`;
+
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><span class="badge badge-blue">${r.market}</span></td>
+      <td style="font-weight:500">${r.site}</td>
+      <td style="color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.prob}">${r.prob}</td>
+      <td style="color:var(--muted);font-size:12px">${fmtDateTime(r.timeD)}</td>
+      <td style="color:var(--muted);font-size:12px">${fmtDateTime(r.clearD)}</td>
+      <td>
+        <div class="downtime-bar">
+          <span style="font-weight:600;min-width:52px">${fmtDuration(r.mins)}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          ${badge}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function downloadExcel() {
+  if (!processedData.length) return;
+
+  const ws_data = [['Market', 'Site', 'Specific Problem', 'Time', 'Clear Time', 'Total Down time']];
+  processedData.forEach(r => {
+    ws_data.push([
+      r.market,
+      r.site,
+      r.prob,
+      r.timeD ? r.timeD.toLocaleString('en-IN') : '',
+      r.clearD ? r.clearD.toLocaleString('en-IN') : '',
+      fmtDuration(r.mins)
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+  ws['!cols'] = [10,20,40,20,20,16].map(w => ({ wch: w }));
+
+  const headerStyle = {
+    fill: { fgColor: { rgb: 'FFD700' } },
+    font: { bold: true, color: { rgb: '000000' } },
+    alignment: { horizontal: 'center', vertical: 'center' },
+    border: { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
+  };
+  const dataStyle = {
+    alignment: { horizontal: 'center', vertical: 'center' },
+    border: { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
+  };
+
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const hCell = XLSX.utils.encode_cell({ r: 0, c: C });
+    if (ws[hCell]) ws[hCell].s = headerStyle;
+  }
+  for (let R = 1; R <= range.e.r; R++) {
+    for (let C = range.s.c; C <= range.e.c; C++) {
+      const cell = XLSX.utils.encode_cell({ r: R, c: C });
+      if (ws[cell]) ws[cell].s = dataStyle;
+    }
+  }
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Sites Recovered 24h');
+
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  XLSX.writeFile(wb, `SitesRecovered_${today}.xlsx`, { bookSST: false, type: 'binary' });
+}
+</script>
+</body>
+</html>
