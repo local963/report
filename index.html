@@ -3,690 +3,1069 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Alarm Processor — Sites Recovered Within 24h</title>
+<title>Alarm Event Processor — Sites Recovered</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
   :root {
     --bg: #0d1117;
-    --surface: #161b22;
-    --surface2: #1f2937;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --bg4: #30363d;
     --border: #30363d;
+    --border2: #484f58;
     --text: #e6edf3;
-    --muted: #8b949e;
-    --accent: #58a6ff;
-    --green: #3fb950;
-    --yellow: #d29922;
-    --red: #f85149;
-    --purple: #bc8cff;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --accent: #1f8b4c;
+    --accent2: #2ea043;
+    --accentbg: #0d2b1a;
+    --blue: #1c6fb5;
+    --bluebg: #0d1f33;
+    --amber: #c47c00;
+    --amberbg: #2d1f00;
+    --red: #b92b2b;
+    --redbg: #2d0f0f;
+    --teal: #1a8a7a;
+    --tealbg: #0a2825;
+    --radius: 10px;
+    --radius-sm: 6px;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+
   body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-family: 'DM Sans', sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
   }
-  header {
-    background: var(--surface);
+
+  /* TOP NAV */
+  .nav {
+    background: var(--bg2);
     border-bottom: 1px solid var(--border);
-    padding: 16px 32px;
+    padding: 0 2rem;
     display: flex;
     align-items: center;
-    gap: 16px;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
-  header .logo {
-    width: 36px; height: 36px;
-    background: linear-gradient(135deg, #58a6ff, #bc8cff);
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: 700; color: #fff;
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
   }
-  header h1 { font-size: 18px; font-weight: 600; }
-  header p { font-size: 13px; color: var(--muted); }
+  .nav-brand .dot {
+    width: 8px; height: 8px;
+    background: var(--accent2);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .nav-badge {
+    background: var(--accentbg);
+    color: var(--accent2);
+    border: 1px solid var(--accent);
+    border-radius: 99px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
 
-  .container { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+  /* TABS */
+  .tabs {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    gap: 0;
+  }
+  .tab {
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
 
-  /* Upload zone */
-  .upload-zone {
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    padding: 48px 24px;
+  /* LAYOUT */
+  .main { padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* UPLOAD PAGE */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--accent2);
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
     text-align: center;
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-    background: var(--surface);
-    margin-bottom: 24px;
+    transition: all 0.2s;
+    background: var(--bg);
   }
-  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: #1a2332; }
-  .upload-zone .icon { font-size: 40px; margin-bottom: 12px; }
-  .upload-zone h2 { font-size: 16px; margin-bottom: 6px; }
-  .upload-zone p { color: var(--muted); font-size: 14px; }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--accent2); background: var(--accentbg); }
+  .drop-zone svg { width: 40px; height: 40px; stroke: var(--text3); margin-bottom: 12px; display: block; margin-left: auto; margin-right: auto; }
+  .drop-zone h3 { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .drop-zone p { font-size: 12px; color: var(--text2); }
+  .drop-zone .file-types { margin-top: 10px; display: flex; gap: 6px; justify-content: center; }
+  .chip { background: var(--bg3); border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
   #fileInput { display: none; }
-  .btn {
-    display: inline-block;
-    padding: 8px 20px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    border: none;
-    transition: opacity 0.15s, transform 0.1s;
-  }
-  .btn:hover { opacity: 0.85; }
-  .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--accent); color: #000; margin-top: 16px; }
-  .btn-green { background: var(--green); color: #000; }
-  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
 
-  /* Stats */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
-  .stat {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-  }
-  .stat .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .stat .value { font-size: 28px; font-weight: 700; }
-  .stat.blue .value { color: var(--accent); }
-  .stat.green .value { color: var(--green); }
-  .stat.yellow .value { color: var(--yellow); }
-  .stat.purple .value { color: var(--purple); }
-
-  /* Progress steps */
-  .steps {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px;
-    margin-bottom: 24px;
-    display: none;
-  }
-  .steps h3 { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
-  .step-list { display: flex; flex-direction: column; gap: 8px; }
-  .step-item {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 14px;
-  }
-  .step-dot {
-    width: 20px; height: 20px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700; flex-shrink: 0;
-    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
-  }
-  .step-item.done .step-dot { background: var(--green); color: #000; border-color: var(--green); }
-  .step-item.active .step-dot { background: var(--accent); color: #000; border-color: var(--accent); animation: pulse 1s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
-  .step-item.done .step-text { color: var(--muted); text-decoration: line-through; }
-  .step-item.active .step-text { color: var(--text); }
-
-  /* Table */
-  .table-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-    display: none;
-    margin-bottom: 24px;
-  }
-  .table-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
+  /* FILTERS */
+  .filter-list { display: flex; flex-direction: column; gap: 6px; }
+  .filter-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .table-header h3 { font-size: 15px; font-weight: 600; }
-  .table-filters { display: flex; gap: 8px; flex-wrap: wrap; }
-  .filter-chip {
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg);
     border: 1px solid var(--border);
-    background: transparent;
-    color: var(--muted);
-    transition: all 0.15s;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 0.15s;
   }
-  .filter-chip.active { border-color: var(--accent); background: rgba(88,166,255,0.1); color: var(--accent); }
-  .table-wrapper { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th {
-    padding: 10px 14px;
-    text-align: left;
+  .filter-row:hover { border-color: var(--border2); }
+  .filter-row input[type=checkbox] { accent-color: var(--accent2); width: 14px; height: 14px; cursor: pointer; }
+  .filter-row label { font-size: 12px; color: var(--text); cursor: pointer; flex: 1; font-family: 'JetBrains Mono', monospace; }
+  .filter-row .alarm-badge { font-size: 10px; padding: 1px 7px; border-radius: 99px; background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+
+  .settings-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .settings-row label { font-size: 12px; color: var(--text2); }
+  .settings-row input[type=number] {
+    width: 80px; padding: 6px 10px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+  .settings-row input[type=number]:focus { outline: none; border-color: var(--accent2); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s; border: 1px solid transparent;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent2); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #3fb950; }
+  .btn-blue { background: var(--blue); color: #fff; border-color: #1a6aad; }
+  .btn-blue:hover { background: #1a6aad; }
+  .btn-ghost { background: transparent; color: var(--text2); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+
+  /* LOG */
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    background: var(--surface2);
+    color: var(--text2);
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 2;
+  }
+  .log-ok { color: var(--accent2); }
+  .log-warn { color: var(--amber); }
+  .log-info { color: #79c0ff; }
+  .log-line { display: flex; gap: 8px; }
+
+  /* DASHBOARD PAGE */
+  .dash-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .dash-header h2 { font-size: 18px; font-weight: 600; }
+  .dash-header p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.green::before { background: var(--accent2); }
+  .stat-card.blue::before { background: #79c0ff; }
+  .stat-card.amber::before { background: #f0883e; }
+  .stat-card.red::before { background: #ff7b72; }
+  .stat-card.teal::before { background: #56d364; }
+  .stat-label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .dash-grid-3 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+  .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 1rem; }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* TABLE */
+  .table-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem; }
+  .table-header {
+    padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .table-header h3 { font-size: 13px; font-weight: 600; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 5px 10px; flex: 1; max-width: 300px;
+  }
+  .search-box input {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 12px; font-family: 'DM Sans', sans-serif; width: 100%;
+  }
+  .search-box input::placeholder { color: var(--text3); }
+  .table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead { position: sticky; top: 0; z-index: 10; }
+  th {
+    background: var(--bg3);
+    color: var(--text2); font-weight: 600;
+    padding: 10px 12px; text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
     white-space: nowrap;
   }
-  td {
-    padding: 10px 14px;
-    border-bottom: 1px solid rgba(48,54,61,0.5);
-    vertical-align: middle;
-  }
   tr:last-child td { border-bottom: none; }
-  tr:hover td { background: rgba(255,255,255,0.02); }
-  .badge {
+  tr:hover td { background: var(--bg3); }
+  .td-mono { font-family: 'JetBrains Mono', monospace; }
+  .td-time { color: var(--text2); font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+
+  .market-badge {
     display: inline-block;
     padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 11px;
+    border-radius: 99px;
+    font-size: 10px;
     font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text2);
   }
-  .badge-red { background: rgba(248,81,73,0.15); color: var(--red); }
-  .badge-yellow { background: rgba(210,153,34,0.15); color: var(--yellow); }
-  .badge-green { background: rgba(63,185,80,0.15); color: var(--green); }
-  .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); }
-  .downtime-bar {
-    display: flex; align-items: center; gap: 8px;
+  .downtime-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .downtime-bar { height: 4px; border-radius: 99px; background: var(--accent2); min-width: 4px; }
+  .downtime-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text); }
+
+  .problem-pill {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 99px; font-size: 10px;
+    background: var(--amberbg); color: #f0883e;
+    border: 1px solid var(--amber); max-width: 200px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
   }
-  .bar-bg {
-    height: 6px; border-radius: 3px;
-    background: var(--surface2); flex: 1; min-width: 40px; max-width: 80px;
+  .problem-pill.comm { background: var(--redbg); color: #ff7b72; border-color: var(--red); }
+  .problem-pill.amf { background: var(--tealbg); color: #56d364; border-color: var(--teal); }
+  .problem-pill.svc { background: var(--bluebg); color: #79c0ff; border-color: var(--blue); }
+
+  /* MARKET BARS */
+  .market-list { display: flex; flex-direction: column; gap: 8px; }
+  .market-row { display: flex; align-items: center; gap: 10px; }
+  .market-name { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--text); min-width: 36px; }
+  .market-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+  .market-fill { height: 100%; background: var(--accent2); border-radius: 99px; transition: width 0.5s ease; }
+  .market-count { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; min-width: 24px; text-align: right; }
+
+  /* PAGINATION */
+  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 10px 1.25rem; border-top: 1px solid var(--border); }
+  .page-info { font-size: 12px; color: var(--text2); }
+  .page-btns { display: flex; gap: 6px; }
+  .page-btn { padding: 4px 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; cursor: pointer; color: var(--text2); transition: all 0.15s; }
+  .page-btn:hover { background: var(--bg4); color: var(--text); }
+  .page-btn.active { background: var(--accentbg); border-color: var(--accent); color: var(--accent2); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center; padding: 4rem 2rem;
+    color: var(--text3);
   }
-  .bar-fill {
-    height: 6px; border-radius: 3px;
-    background: linear-gradient(90deg, var(--accent), var(--purple));
-    transition: width 0.3s;
+  .empty svg { width: 48px; height: 48px; stroke: var(--text3); opacity: 0.4; margin: 0 auto 12px; display: block; }
+  .empty p { font-size: 14px; color: var(--text2); margin-bottom: 6px; }
+  .empty span { font-size: 12px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .upload-grid, .dash-grid, .dash-grid-3 { grid-template-columns: 1fr; }
+    .main { padding: 1rem; }
   }
 
-  /* Market chart */
-  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
-  .chart-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px;
-    display: none;
+  /* ANIMATIONS */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
   }
-  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
-  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
-  .bar-row { display: flex; align-items: center; gap: 12px; }
-  .bar-label { font-size: 13px; min-width: 50px; color: var(--text); }
-  .bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
-  .bar-value-fill {
-    height: 100%; border-radius: 4px;
-    display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
-    font-size: 11px; font-weight: 700; color: #000;
-    background: linear-gradient(90deg, var(--accent), var(--purple));
-    min-width: 28px; transition: width 0.6s ease;
-  }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
 
-  .pie-list { display: flex; flex-direction: column; gap: 8px; }
-  .pie-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-  .pie-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-  .pie-name { flex: 1; color: var(--text); }
-  .pie-count { color: var(--muted); font-size: 12px; }
+  .sort-icon { opacity: 0.4; font-size: 10px; margin-left: 3px; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent2); }
 
-  .download-bar {
-    background: var(--surface);
-    border: 1px solid var(--green);
-    border-radius: 10px;
-    padding: 16px 20px;
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 24px;
+  .filename-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 4px 10px;
+    font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--text2);
+    margin-top: 10px;
   }
-  .download-bar p { font-size: 14px; }
-  .download-bar .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-  .error-box {
-    background: rgba(248,81,73,0.1);
-    border: 1px solid rgba(248,81,73,0.3);
-    border-radius: 10px;
-    padding: 16px 20px;
-    font-size: 14px;
-    color: var(--red);
-    display: none;
-    margin-bottom: 16px;
-  }
-
-  .search-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .search-input {
-    padding: 6px 12px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-size: 13px;
-    width: 200px;
-  }
-  .search-input:focus { outline: none; border-color: var(--accent); }
-
-  @media (max-width: 600px) {
-    .container { padding: 16px; }
-    header { padding: 12px 16px; }
-  }
+  .filename-chip span { color: var(--accent2); }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">⚡</div>
-  <div>
-    <h1>Alarm Processor</h1>
-    <p>Sites Recovered Within 24 Hours — Daily Automation Tool</p>
+<nav class="nav">
+  <div class="nav-brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2ea043" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    Alarm Event Processor
+    <div class="dot"></div>
   </div>
-</header>
-
-<div class="container">
-
-  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
-    <div class="icon">📂</div>
-    <h2>Upload your EventHistory CSV or Excel file</h2>
-    <p>Drag & drop or click to select · CSV or XLSX supported · ~500 rows</p>
-    <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Choose File</button>
-    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+  <div class="nav-right">
+    <span id="navFileInfo">No file loaded</span>
+    <div class="nav-badge" id="navBadge" style="display:none">0 sites</div>
   </div>
+</nav>
 
-  <div class="error-box" id="errorBox"></div>
+<div class="tabs">
+  <div class="tab active" data-tab="upload">⬆ Upload & Process</div>
+  <div class="tab" data-tab="dashboard" id="dashTab">📊 Dashboard</div>
+</div>
 
-  <div class="steps" id="stepsBox">
-    <h3>Processing pipeline</h3>
-    <div class="step-list" id="stepList">
-      <div class="step-item" id="s1"><div class="step-dot">1</div><span class="step-text">Reading file & skipping metadata rows 1–15</span></div>
-      <div class="step-item" id="s2"><div class="step-dot">2</div><span class="step-text">Extracting columns: Location, Specific Problem, Time, Clear Time</span></div>
-      <div class="step-item" id="s3"><div class="step-dot">3</div><span class="step-text">Filtering target alarm types (Protocol Alarm, amf-communication-fail, service-off, cbrs-unauthorized, fcp optic-transceiver-rx-los)</span></div>
-      <div class="step-item" id="s4"><div class="step-dot">4</div><span class="step-text">Calculating downtime (Clear Time − Time), keeping > 50 mins</span></div>
-      <div class="step-item" id="s5"><div class="step-dot">5</div><span class="step-text">Extracting Market (first 3 chars of Location), removing duplicate sites</span></div>
-      <div class="step-item" id="s6"><div class="step-dot">6</div><span class="step-text">Sorting by downtime (largest first) &amp; preparing output</span></div>
-    </div>
-  </div>
+<div class="main">
 
-  <div class="stats" id="statsBar" style="display:none">
-    <div class="stat blue"><div class="label">Total Sites</div><div class="value" id="st1">—</div></div>
-    <div class="stat green"><div class="label">Markets</div><div class="value" id="st2">—</div></div>
-    <div class="stat yellow"><div class="label">Avg Downtime</div><div class="value" id="st3">—</div></div>
-    <div class="stat purple"><div class="label">Max Downtime</div><div class="value" id="st4">—</div></div>
-  </div>
+  <!-- UPLOAD PAGE -->
+  <div class="page active" id="page-upload">
+    <div class="upload-grid">
+      <div>
+        <div class="card">
+          <div class="card-title">Upload Event History File</div>
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h3 id="dropLabel">Click or drag & drop your file here</h3>
+            <p>EventHistory CSV or Excel exported from your alarm system</p>
+            <div class="file-types">
+              <span class="chip">.csv</span>
+              <span class="chip">.xlsx</span>
+              <span class="chip">.xls</span>
+            </div>
+          </div>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+          <div id="fileChip" style="display:none" class="filename-chip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+            <span id="fileChipName"></span>
+          </div>
+        </div>
 
-  <div class="download-bar" id="downloadBar">
-    <div>
-      <p>✅ Processing complete — output ready</p>
-      <p class="sub" id="downloadSub"></p>
-    </div>
-    <button class="btn btn-green" onclick="downloadExcel()">⬇ Download Excel</button>
-  </div>
+        <div class="card">
+          <div class="card-title">Processing Log</div>
+          <div class="log-box" id="logBox">
+            <div class="log-line"><span class="log-info">→</span><span>&nbsp;Ready. Upload a file and press Process.</span></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="processFile()">▶ Process File</button>
+            <button class="btn btn-blue" id="dlBtn" onclick="downloadFile()" style="display:none">⬇ Download Excel</button>
+            <button class="btn btn-ghost" onclick="resetAll()" style="display:none" id="resetBtn">↺ Reset</button>
+          </div>
+        </div>
+      </div>
 
-  <div class="charts">
-    <div class="chart-card" id="marketChart">
-      <h3>Sites by Market</h3>
-      <div class="bar-chart" id="marketBars"></div>
-    </div>
-    <div class="chart-card" id="problemChart">
-      <h3>Alarm type breakdown</h3>
-      <div class="pie-list" id="problemList"></div>
-    </div>
-  </div>
+      <div>
+        <div class="card">
+          <div class="card-title">Alarm Filters</div>
+          <div class="filter-list">
+            <label class="filter-row"><input type="checkbox" id="f1" checked><label for="f1">Protocol Status Alarm (NETCONF)</label><span class="alarm-badge">Comm</span></label>
+            <label class="filter-row"><input type="checkbox" id="f2" checked><label for="f2">Protocol Status Alarm (PING)</label><span class="alarm-badge">Comm</span></label>
+            <label class="filter-row"><input type="checkbox" id="f3" checked><label for="f3">amf-communication-fail</label><span class="alarm-badge">AMF</span></label>
+            <label class="filter-row"><input type="checkbox" id="f4" checked><label for="f4">service-off</label><span class="alarm-badge">SVC</span></label>
+            <label class="filter-row"><input type="checkbox" id="f5" checked><label for="f5">cbrs-unauthorized</label><span class="alarm-badge">CBRS</span></label>
+            <label class="filter-row"><input type="checkbox" id="f6" checked><label for="f6">fcp optic-transceiver-rx-los</label><span class="alarm-badge">FCP</span></label>
+          </div>
+          <div class="settings-row">
+            <label>Min downtime (mins):</label>
+            <input type="number" id="minMins" value="50" min="0">
+          </div>
+        </div>
 
-  <div class="table-section" id="tableSection">
-    <div class="table-header">
-      <h3>Processed results</h3>
-      <div class="search-bar">
-        <input class="search-input" id="searchInput" type="text" placeholder="Search site or market…" oninput="renderTable()">
-        <div class="table-filters" id="marketFilters"></div>
+        <div class="card">
+          <div class="card-title">Column Mapping</div>
+          <table style="width:100%; font-size:11px; color:var(--text2);">
+            <tr><td style="padding:4px 0;">Row 1–15</td><td style="color:var(--text3)">→ Metadata (deleted)</td></tr>
+            <tr><td style="padding:4px 0;">Row 16</td><td style="color:var(--accent2)">→ Headers</td></tr>
+            <tr><td style="padding:4px 0;">Col G</td><td>→ Group</td></tr>
+            <tr><td style="padding:4px 0;">Col H</td><td>→ NE ID</td></tr>
+            <tr><td style="padding:4px 0;">Col I</td><td>→ Location (Site)</td></tr>
+            <tr><td style="padding:4px 0;">Col J</td><td>→ Specific Problem</td></tr>
+            <tr><td style="padding:4px 0;">Col K</td><td>→ Time (alarm)</td></tr>
+            <tr><td style="padding:4px 0;">Col L</td><td>→ Clear Time</td></tr>
+          </table>
+        </div>
       </div>
     </div>
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Market</th>
-            <th>Site</th>
-            <th>Specific Problem</th>
-            <th>Alarm Time</th>
-            <th>Clear Time</th>
-            <th>Total Downtime</th>
-          </tr>
-        </thead>
-        <tbody id="tableBody"></tbody>
-      </table>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div class="page" id="page-dashboard">
+    <div id="emptyDash" class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      <p>No data yet</p>
+      <span>Upload and process a file to see the dashboard</span>
+    </div>
+
+    <div id="dashContent" style="display:none">
+      <div class="dash-header fade-in">
+        <div>
+          <h2>Sites Recovered Within 24 Hours</h2>
+          <p id="dashSubtitle">Processing date: —</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-blue" onclick="downloadFile()">⬇ Download Excel</button>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stat-grid fade-in" id="statGrid"></div>
+
+      <!-- CHARTS ROW -->
+      <div class="dash-grid fade-in">
+        <div class="chart-card">
+          <h3>Downtime by Market</h3>
+          <div class="market-list" id="marketBars"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Alarm Type Breakdown</h3>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="dash-grid-3 fade-in">
+        <div class="chart-card">
+          <h3>Top 10 Longest Downtimes</h3>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Severity Distribution</h3>
+          <div class="chart-wrap"><canvas id="severityChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- FULL DATA TABLE -->
+      <div class="table-section fade-in">
+        <div class="table-header">
+          <h3>All Sites — Detailed View</h3>
+          <div class="search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" id="searchInput" placeholder="Search market, site, problem..." oninput="filterTable()">
+          </div>
+          <span id="tableCount" style="font-size:11px;color:var(--text3);white-space:nowrap"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable('Market')" id="th-Market">Market <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('Site')" id="th-Site">Site <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('Specific Problem')" id="th-Specific Problem">Specific Problem <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('Time')" id="th-Time">Alarm Time <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('Clear Time')" id="th-Clear Time">Clear Time <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('Total Down time')" id="th-Total Down time" class="sorted">Downtime <span class="sort-icon">↓</span></th>
+                <th onclick="sortTable('Severity')" id="th-Severity">Severity <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('AckType')" id="th-AckType">Ack Type <span class="sort-icon">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span class="page-info" id="pageInfo"></span>
+          <div class="page-btns" id="pageBtns"></div>
+        </div>
+      </div>
     </div>
   </div>
 
 </div>
 
 <script>
-let processedData = [];
-let activeMarket = 'ALL';
+// ─── STATE ───────────────────────────────────────────────
+let allData = [];
+let filteredData = [];
+let sortKey = 'Total Down time';
+let sortDir = -1;
+let currentPage = 1;
+const PAGE_SIZE = 20;
+let pieChartInst = null, barChartInst = null, severityChartInst = null;
+let originalFileName = 'EventHistory';
 
-const ALARM_KEYWORDS = [
-  'protocol status alarm',
-  'protocol alarm',
-  'communication fail',
-  'amf-communication-fail',
-  'amf communication fail',
-  'service-off',
-  'service off',
-  'cbrs-unauthorized',
-  'cbrs unauthorized',
-  'fcp optic-transceiver-rx-los',
-  'optic-transceiver-rx-los',
-  'optic transceiver rx los'
-];
-
-function matchAlarm(val) {
-  if (!val) return false;
-  const v = val.toLowerCase().trim();
-  return ALARM_KEYWORDS.some(k => v.includes(k));
-}
-
-function parseDateTime(val) {
-  if (!val) return null;
-  if (val instanceof Date) return isNaN(val) ? null : val;
-  if (typeof val === 'number') {
-    const d = XLSX.SSF.parse_date_code(val);
-    if (d) return new Date(d.y, d.m - 1, d.d, d.H, d.M, d.S);
-  }
-  const s = String(val).trim();
-  const d = new Date(s);
-  return isNaN(d) ? null : d;
-}
-
-function fmtDuration(mins) {
-  const h = Math.floor(mins / 60);
-  const m = Math.round(mins % 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-function fmtDateTime(d) {
-  if (!d) return '—';
-  return d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
-}
-
-function setStep(n, state) {
-  const el = document.getElementById('s' + n);
-  el.className = 'step-item ' + state;
-  if (state === 'done') el.querySelector('.step-dot').textContent = '✓';
-}
-
-async function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-document.getElementById('fileInput').addEventListener('change', e => {
-  if (e.target.files[0]) processFile(e.target.files[0]);
+// ─── TABS ─────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('page-' + t.dataset.tab).classList.add('active');
+  });
 });
 
-const uz = document.getElementById('uploadZone');
-uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
-uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
-uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+// ─── FILE UPLOAD ─────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
 
-function showError(msg) {
-  const b = document.getElementById('errorBox');
-  b.textContent = '⚠ ' + msg;
-  b.style.display = 'block';
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) { fileInput.files = e.dataTransfer.files; onFileSelected(e.dataTransfer.files[0]); }
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) onFileSelected(fileInput.files[0]); });
+
+function onFileSelected(file) {
+  originalFileName = file.name.replace(/\.[^.]+$/, '');
+  document.getElementById('dropLabel').textContent = file.name;
+  document.getElementById('fileChip').style.display = 'inline-flex';
+  document.getElementById('fileChipName').textContent = file.name + ' · ' + (file.size / 1024).toFixed(1) + ' KB';
+  log(`File selected: ${file.name}`, 'ok');
 }
 
-async function processFile(file) {
-  document.getElementById('errorBox').style.display = 'none';
-  document.getElementById('stepsBox').style.display = 'block';
-  document.getElementById('statsBar').style.display = 'none';
-  document.getElementById('downloadBar').style.display = 'none';
-  document.getElementById('tableSection').style.display = 'none';
-  document.getElementById('marketChart').style.display = 'none';
-  document.getElementById('problemChart').style.display = 'none';
-  for (let i = 1; i <= 6; i++) { document.getElementById('s'+i).className = 'step-item'; document.getElementById('s'+i).querySelector('.step-dot').textContent = i; }
+// ─── LOGGING ─────────────────────────────────────────────
+function log(msg, type = 'info') {
+  const box = document.getElementById('logBox');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  const icons = { ok: '✓', warn: '⚠', info: '→' };
+  line.innerHTML = `<span class="log-${type}">${icons[type] || '→'}&nbsp;</span><span>${msg}</span>`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+function clearLog() { document.getElementById('logBox').innerHTML = ''; }
 
-  try {
-    setStep(1, 'active');
-    await delay(400);
-
-    const buf = await file.arrayBuffer();
-    let rows;
-
-    if (file.name.endsWith('.csv')) {
-      const text = new TextDecoder().decode(buf);
-      const lines = text.split(/\r?\n/);
-      const dataLines = lines.slice(15);
-      rows = dataLines.map(l => l.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
-    } else {
-      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+// ─── PROCESS ─────────────────────────────────────────────
+function processFile() {
+  const file = fileInput.files[0];
+  if (!file) { log('Please upload a file first.', 'warn'); return; }
+  clearLog();
+  log('Starting...', 'info');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const all = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm:ss' });
-      rows = all.slice(15);
+      log(`Sheet: "${wb.SheetNames[0]}"`, 'info');
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      log(`Total rows: ${raw.length}`, 'info');
+      log('Deleting metadata rows 1–15...', 'info');
+
+      const headerRow = raw[15] || [];
+      const dataRows = raw.slice(16);
+
+      // map columns by name
+      const colMap = {};
+      headerRow.forEach((h, i) => { colMap[String(h).trim().toLowerCase()] = i; });
+
+      // flexible column detection
+      const cNo = colMap['no.'] ?? colMap['no'] ?? 0;
+      const cAck = colMap['acktype'] ?? colMap['ack type'] ?? 1;
+      const cSev = colMap['severity'] ?? 2;
+      const cCode = colMap['code'] ?? 3;
+      const cGroup = colMap['group'] ?? 4;
+      const cNE = colMap['ne id'] ?? 5;
+      const cLoc = colMap['location'] ?? 6;
+      const cProb = Object.keys(colMap).find(k => k.includes('specific')) !== undefined
+        ? colMap[Object.keys(colMap).find(k => k.includes('specific'))] : 7;
+      const cTime = colMap['time'] ?? 8;
+      const cClear = colMap['clear time'] ?? 9;
+      const cAffected = colMap['affected cell id'] ?? colMap['affected'] ?? 13;
+
+      log(`Headers detected: ${headerRow.slice(0, 10).join(', ')}`, 'ok');
+
+      const filters = getFilters();
+      const minMins = parseFloat(document.getElementById('minMins').value) || 50;
+      log(`Filters: ${filters.length} alarm types, min downtime ${minMins} min`, 'info');
+
+      let rows = dataRows
+        .filter(r => r.some(c => c !== ''))
+        .map(r => {
+          const prob = String(r[cProb] || '').trim();
+          const tRaw = r[cTime], clRaw = r[cClear];
+          const tDate = parseExcelDate(tRaw);
+          const cDate = parseExcelDate(clRaw);
+          const mins = minutesDiff(tDate, cDate);
+          return {
+            No: r[cNo],
+            AckType: String(r[cAck] || '').trim(),
+            Severity: String(r[cSev] || '').trim(),
+            Code: r[cCode],
+            Group: String(r[cGroup] || '').trim(),
+            NEID: String(r[cNE] || '').trim(),
+            Site: String(r[cLoc] || '').trim(),
+            'Specific Problem': prob,
+            Time: tDate ? formatDT(tDate) : String(tRaw || ''),
+            'Clear Time': cDate ? formatDT(cDate) : String(clRaw || ''),
+            'Total Down time': formatHMS(mins),
+            _mins: mins,
+            _tDate: tDate,
+            _cDate: cDate,
+            Market: String(r[cLoc] || '').trim().substring(0, 3)
+          };
+        });
+
+      log(`Rows parsed: ${rows.length}`, 'ok');
+
+      // filter by alarm type
+      rows = rows.filter(r => filters.some(f => r['Specific Problem'].toLowerCase().includes(f.toLowerCase())));
+      log(`After alarm filter: ${rows.length}`, 'ok');
+
+      // filter by downtime
+      rows = rows.filter(r => r._mins !== null && r._mins > minMins);
+      log(`After downtime filter (>${minMins} min): ${rows.length}`, 'ok');
+
+      // sort by downtime desc
+      rows.sort((a, b) => (b._mins || 0) - (a._mins || 0));
+
+      // deduplicate by site
+      const seen = new Set();
+      rows = rows.filter(r => { if (seen.has(r.Site)) return false; seen.add(r.Site); return true; });
+      log(`After dedup by site: ${rows.length} unique sites`, 'ok');
+
+      allData = rows;
+      filteredData = [...rows];
+      log(`✓ Done! ${rows.length} sites recovered within 24h`, 'ok');
+
+      // update nav
+      document.getElementById('navFileInfo').textContent = originalFileName;
+      document.getElementById('navBadge').textContent = rows.length + ' sites';
+      document.getElementById('navBadge').style.display = 'inline-block';
+
+      // show download + reset
+      document.getElementById('dlBtn').style.display = 'inline-flex';
+      document.getElementById('resetBtn').style.display = 'inline-flex';
+
+      buildDashboard();
+      // auto switch to dashboard
+      setTimeout(() => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+        document.querySelector('[data-tab="dashboard"]').classList.add('active');
+        document.getElementById('page-dashboard').classList.add('active');
+      }, 600);
+
+    } catch (err) {
+      log('Error: ' + err.message, 'warn');
+      console.error(err);
     }
-
-    if (!rows || rows.length < 2) { showError('No data found after row 15. Check your file.'); return; }
-    setStep(1, 'done');
-
-    setStep(2, 'active');
-    await delay(400);
-
-    const header = rows[0].map(h => String(h || '').trim().toLowerCase());
-    const idx = name => header.findIndex(h => h.includes(name));
-
-    const iLoc = idx('location');
-    const iProb = idx('specific');
-    const iTime = idx('time');
-    const iClear = idx('clear time');
-
-    if (iLoc === -1 || iProb === -1 || iTime === -1 || iClear === -1) {
-      showError(`Could not find required columns. Found: ${rows[0].join(', ')}`);
-      return;
-    }
-    setStep(2, 'done');
-
-    setStep(3, 'active');
-    await delay(400);
-
-    const filtered = [];
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      if (!row || row.length < 4) continue;
-      const prob = String(row[iProb] || '').trim();
-      if (!matchAlarm(prob)) continue;
-      filtered.push({ loc: String(row[iLoc] || '').trim(), prob, timeRaw: row[iTime], clearRaw: row[iClear] });
-    }
-
-    if (filtered.length === 0) {
-      showError('No matching alarm types found. Check your Specific Problem column values.');
-      return;
-    }
-    setStep(3, 'done');
-
-    setStep(4, 'active');
-    await delay(400);
-
-    const withDowntime = [];
-    for (const r of filtered) {
-      const t = parseDateTime(r.timeRaw);
-      const c = parseDateTime(r.clearRaw);
-      if (!t || !c) continue;
-      const mins = (c - t) / 60000;
-      if (mins <= 50) continue;
-      withDowntime.push({ ...r, timeD: t, clearD: c, mins });
-    }
-
-    if (withDowntime.length === 0) {
-      showError('No alarms found with downtime > 50 minutes.');
-      return;
-    }
-    setStep(4, 'done');
-
-    setStep(5, 'active');
-    await delay(400);
-
-    const seen = new Set();
-    const unique = [];
-    for (const r of withDowntime) {
-      const site = r.loc.replace(/^\//, '').split('/')[0] || r.loc;
-      const market = r.loc.replace(/^\//, '').substring(0, 3).toUpperCase();
-      const key = site;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      unique.push({ market, site, prob: r.prob, timeD: r.timeD, clearD: r.clearD, mins: r.mins });
-    }
-    setStep(5, 'done');
-
-    setStep(6, 'active');
-    await delay(400);
-
-    unique.sort((a, b) => b.mins - a.mins);
-    processedData = unique;
-    setStep(6, 'done');
-
-    await delay(300);
-    renderDashboard();
-
-  } catch (err) {
-    showError('Error processing file: ' + err.message);
-    console.error(err);
-  }
+  };
+  reader.readAsArrayBuffer(file);
 }
 
-function renderDashboard() {
-  if (!processedData.length) return;
+function getFilters() {
+  return [
+    document.getElementById('f1').checked ? 'Protocol Status Alarm ( Communication Fail : NETCONF )' : null,
+    document.getElementById('f2').checked ? 'Protocol Status Alarm ( Communication Fail : PING )' : null,
+    document.getElementById('f3').checked ? 'amf-communication-fail' : null,
+    document.getElementById('f4').checked ? 'service-off' : null,
+    document.getElementById('f5').checked ? 'cbrs-unauthorized' : null,
+    document.getElementById('f6').checked ? 'fcp optic-transceiver-rx-los' : null,
+  ].filter(Boolean);
+}
 
-  const total = processedData.length;
-  const markets = [...new Set(processedData.map(r => r.market))].sort();
-  const avgMins = processedData.reduce((s, r) => s + r.mins, 0) / total;
-  const maxMins = Math.max(...processedData.map(r => r.mins));
+// ─── DATE UTILS ──────────────────────────────────────────
+function parseExcelDate(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  if (typeof v === 'number') {
+    const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+    return isNaN(d) ? null : d;
+  }
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
+}
+function minutesDiff(a, b) {
+  if (!a || !b) return null;
+  const diff = (b - a) / 60000;
+  return diff < 0 ? null : diff;
+}
+function pad(n) { return String(Math.round(n)).padStart(2, '0'); }
+function formatDT(d) {
+  if (!d) return '';
+  return `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function formatHMS(mins) {
+  if (mins === null || isNaN(mins)) return '—';
+  const t = Math.round(mins * 60);
+  return `${pad(Math.floor(t/3600))}:${pad(Math.floor((t%3600)/60))}:${pad(t%60)}`;
+}
 
-  document.getElementById('st1').textContent = total;
-  document.getElementById('st2').textContent = markets.length;
-  document.getElementById('st3').textContent = fmtDuration(avgMins);
-  document.getElementById('st4').textContent = fmtDuration(maxMins);
-  document.getElementById('statsBar').style.display = 'grid';
+// ─── DASHBOARD ───────────────────────────────────────────
+function buildDashboard() {
+  document.getElementById('emptyDash').style.display = 'none';
+  document.getElementById('dashContent').style.display = 'block';
+  document.getElementById('dashSubtitle').textContent = `Processed: ${new Date().toLocaleString()} · File: ${originalFileName}`;
 
-  const sub = `${total} sites · ${markets.length} markets · max downtime ${fmtDuration(maxMins)}`;
-  document.getElementById('downloadSub').textContent = sub;
-  document.getElementById('downloadBar').style.display = 'flex';
-
-  // Market filter chips
-  const fc = document.getElementById('marketFilters');
-  fc.innerHTML = '';
-  ['ALL', ...markets].forEach(m => {
-    const c = document.createElement('button');
-    c.className = 'filter-chip' + (m === 'ALL' ? ' active' : '');
-    c.textContent = m;
-    c.onclick = () => { activeMarket = m; document.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); renderTable(); };
-    fc.appendChild(c);
-  });
-
-  // Market bar chart
-  const marketCount = {};
-  processedData.forEach(r => { marketCount[r.market] = (marketCount[r.market] || 0) + 1; });
-  const maxC = Math.max(...Object.values(marketCount));
-  const mb = document.getElementById('marketBars');
-  mb.innerHTML = '';
-  Object.entries(marketCount).sort((a,b)=>b[1]-a[1]).forEach(([m, c]) => {
-    const pct = Math.round((c / maxC) * 100);
-    mb.innerHTML += `<div class="bar-row"><span class="bar-label">${m}</span><div class="bar-track"><div class="bar-value-fill" style="width:${pct}%">${c}</div></div></div>`;
-  });
-
-  // Problem pie list
-  const colors = ['#58a6ff','#3fb950','#d29922','#f85149','#bc8cff','#79c0ff'];
-  const probCount = {};
-  processedData.forEach(r => {
-    const k = r.prob.length > 28 ? r.prob.substring(0, 28) + '…' : r.prob;
-    probCount[k] = (probCount[k] || 0) + 1;
-  });
-  const pl = document.getElementById('problemList');
-  pl.innerHTML = '';
-  Object.entries(probCount).sort((a,b)=>b[1]-a[1]).slice(0, 8).forEach(([p, c], i) => {
-    pl.innerHTML += `<div class="pie-row"><div class="pie-dot" style="background:${colors[i%colors.length]}"></div><span class="pie-name">${p}</span><span class="pie-count">${c}</span></div>`;
-  });
-
-  document.getElementById('marketChart').style.display = 'block';
-  document.getElementById('problemChart').style.display = 'block';
-  document.getElementById('tableSection').style.display = 'block';
+  buildStats();
+  buildMarketBars();
+  buildPieChart();
+  buildBarChart();
+  buildSeverityChart();
   renderTable();
 }
 
-function renderTable() {
-  const search = document.getElementById('searchInput').value.toLowerCase();
-  const data = processedData.filter(r => {
-    if (activeMarket !== 'ALL' && r.market !== activeMarket) return false;
-    if (search && !r.site.toLowerCase().includes(search) && !r.market.toLowerCase().includes(search)) return false;
-    return true;
-  });
+function buildStats() {
+  const markets = new Set(allData.map(r => r.Market));
+  const maxDT = allData.reduce((m, r) => r._mins > m ? r._mins : m, 0);
+  const avgDT = allData.reduce((s, r) => s + (r._mins || 0), 0) / (allData.length || 1);
+  const critical = allData.filter(r => r.Severity === 'Critical').length;
 
-  const maxMins = Math.max(...processedData.map(r => r.mins));
-  const body = document.getElementById('tableBody');
-
-  body.innerHTML = data.map((r, i) => {
-    const pct = Math.round((r.mins / maxMins) * 100);
-    let badge = `<span class="badge badge-red">Critical</span>`;
-    if (r.mins < 120) badge = `<span class="badge badge-yellow">Moderate</span>`;
-    if (r.mins < 70) badge = `<span class="badge badge-blue">Minor</span>`;
-
-    return `<tr>
-      <td style="color:var(--muted)">${i+1}</td>
-      <td><span class="badge badge-blue">${r.market}</span></td>
-      <td style="font-weight:500">${r.site}</td>
-      <td style="color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.prob}">${r.prob}</td>
-      <td style="color:var(--muted);font-size:12px">${fmtDateTime(r.timeD)}</td>
-      <td style="color:var(--muted);font-size:12px">${fmtDateTime(r.clearD)}</td>
-      <td>
-        <div class="downtime-bar">
-          <span style="font-weight:600;min-width:52px">${fmtDuration(r.mins)}</span>
-          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
-          ${badge}
-        </div>
-      </td>
-    </tr>`;
-  }).join('');
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card green">
+      <div class="stat-label">Total Sites</div>
+      <div class="stat-value">${allData.length}</div>
+      <div class="stat-sub">recovered within 24h</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Markets Affected</div>
+      <div class="stat-value">${markets.size}</div>
+      <div class="stat-sub">${[...markets].join(', ')}</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Critical Alarms</div>
+      <div class="stat-value">${critical}</div>
+      <div class="stat-sub">${Math.round(critical/allData.length*100)}% of total</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Max Downtime</div>
+      <div class="stat-value">${formatHMS(maxDT)}</div>
+      <div class="stat-sub">worst site</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="stat-label">Avg Downtime</div>
+      <div class="stat-value">${formatHMS(avgDT)}</div>
+      <div class="stat-sub">per site</div>
+    </div>
+  `;
 }
 
-function downloadExcel() {
-  if (!processedData.length) return;
+function buildMarketBars() {
+  const counts = {};
+  allData.forEach(r => { counts[r.Market] = (counts[r.Market] || 0) + 1; });
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const max = sorted[0]?.[1] || 1;
+  document.getElementById('marketBars').innerHTML = sorted.map(([m, c]) => `
+    <div class="market-row">
+      <span class="market-name">${m}</span>
+      <div class="market-track"><div class="market-fill" style="width:${Math.round(c/max*100)}%"></div></div>
+      <span class="market-count">${c}</span>
+    </div>
+  `).join('');
+}
 
-  const ws_data = [['Market', 'Site', 'Specific Problem', 'Time', 'Clear Time', 'Total Down time']];
-  processedData.forEach(r => {
-    ws_data.push([
-      r.market,
-      r.site,
-      r.prob,
-      r.timeD ? r.timeD.toLocaleString('en-IN') : '',
-      r.clearD ? r.clearD.toLocaleString('en-IN') : '',
-      fmtDuration(r.mins)
-    ]);
+function buildPieChart() {
+  const counts = {};
+  allData.forEach(r => {
+    let label = r['Specific Problem'];
+    if (label.includes('NETCONF')) label = 'NETCONF Fail';
+    else if (label.includes('PING')) label = 'PING Fail';
+    else if (label.includes('amf')) label = 'AMF Comm Fail';
+    else if (label.includes('service-off')) label = 'Service Off';
+    else if (label.includes('cbrs')) label = 'CBRS Unauthorized';
+    else if (label.includes('optic')) label = 'Optic RX-LOS';
+    counts[label] = (counts[label] || 0) + 1;
   });
+  const labels = Object.keys(counts);
+  const data = Object.values(counts);
+  const colors = ['#2ea043','#79c0ff','#f0883e','#ff7b72','#56d364','#d2a8ff'];
 
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  if (pieChartInst) pieChartInst.destroy();
+  pieChartInst = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: '#161b22', borderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#8b949e', font: { size: 11 }, padding: 10, boxWidth: 12 } }
+      }
+    }
+  });
+}
 
-  ws['!cols'] = [10,20,40,20,20,16].map(w => ({ wch: w }));
+function buildBarChart() {
+  const top10 = allData.slice(0, 10);
+  if (barChartInst) barChartInst.destroy();
+  barChartInst = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: top10.map(r => r.Site.length > 12 ? r.Site.substring(0,12)+'…' : r.Site),
+      datasets: [{
+        label: 'Downtime (min)',
+        data: top10.map(r => Math.round(r._mins || 0)),
+        backgroundColor: top10.map((_, i) => i === 0 ? '#ff7b72' : i < 3 ? '#f0883e' : '#2ea043'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 10 } }, grid: { color: '#30363d' } },
+        y: { ticks: { color: '#8b949e', font: { size: 10, family: 'JetBrains Mono' } }, grid: { display: false } }
+      }
+    }
+  });
+}
 
-  const headerStyle = {
-    fill: { fgColor: { rgb: 'FFD700' } },
-    font: { bold: true, color: { rgb: '000000' } },
-    alignment: { horizontal: 'center', vertical: 'center' },
-    border: { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
-  };
-  const dataStyle = {
-    alignment: { horizontal: 'center', vertical: 'center' },
-    border: { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
-  };
+function buildSeverityChart() {
+  const counts = {};
+  allData.forEach(r => { counts[r.Severity || 'Unknown'] = (counts[r.Severity || 'Unknown'] || 0) + 1; });
+  const sevColors = { Critical: '#ff7b72', Major: '#f0883e', Minor: '#e3b341', Warning: '#79c0ff', Unknown: '#8b949e' };
+  if (severityChartInst) severityChartInst.destroy();
+  severityChartInst = new Chart(document.getElementById('severityChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(counts),
+      datasets: [{
+        data: Object.values(counts),
+        backgroundColor: Object.keys(counts).map(k => sevColors[k] || '#8b949e'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { color: '#8b949e', font: { size: 11 } }, grid: { color: '#30363d' } }
+      }
+    }
+  });
+}
 
+// ─── TABLE ───────────────────────────────────────────────
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  filteredData = allData.filter(r =>
+    r.Market.toLowerCase().includes(q) ||
+    r.Site.toLowerCase().includes(q) ||
+    r['Specific Problem'].toLowerCase().includes(q) ||
+    r.Severity.toLowerCase().includes(q)
+  );
+  currentPage = 1;
+  renderTable();
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = -1; }
+  document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
+  const th = document.getElementById('th-' + key);
+  if (th) { th.classList.add('sorted'); th.querySelector('.sort-icon').textContent = sortDir === 1 ? '↑' : '↓'; }
+  filteredData.sort((a, b) => {
+    const av = a[key] || '', bv = b[key] || '';
+    if (key === 'Total Down time') return sortDir * ((b._mins || 0) - (a._mins || 0));
+    return sortDir * String(av).localeCompare(String(bv));
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function getProbClass(p) {
+  if (p.includes('NETCONF') || p.includes('PING')) return 'comm';
+  if (p.includes('amf')) return 'amf';
+  if (p.includes('service')) return 'svc';
+  return '';
+}
+
+function renderTable() {
+  const total = filteredData.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page = filteredData.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('tableCount').textContent = `${total} rows`;
+  document.getElementById('pageInfo').textContent = `Showing ${start+1}–${Math.min(start+PAGE_SIZE, total)} of ${total}`;
+
+  document.getElementById('tableBody').innerHTML = page.map(r => {
+    const pc = getProbClass(r['Specific Problem']);
+    const maxMins = allData[0]?._mins || 1;
+    const barW = Math.max(4, Math.round((r._mins / maxMins) * 80));
+    const shortProb = r['Specific Problem'].length > 30 ? r['Specific Problem'].substring(0,28)+'…' : r['Specific Problem'];
+    return `<tr>
+      <td><span class="market-badge">${r.Market}</span></td>
+      <td class="td-mono" title="${r.Site}">${r.Site}</td>
+      <td><span class="problem-pill ${pc}" title="${r['Specific Problem']}">${shortProb}</span></td>
+      <td class="td-time">${r.Time}</td>
+      <td class="td-time">${r['Clear Time']}</td>
+      <td>
+        <div class="downtime-bar-wrap">
+          <div class="downtime-bar" style="width:${barW}px"></div>
+          <span class="downtime-val">${r['Total Down time']}</span>
+        </div>
+      </td>
+      <td style="color:${r.Severity==='Critical'?'#ff7b72':r.Severity==='Major'?'#f0883e':'#8b949e'}">${r.Severity}</td>
+      <td style="color:var(--text2)">${r.AckType}</td>
+    </tr>`;
+  }).join('');
+
+  // pagination buttons
+  const pb = document.getElementById('pageBtns');
+  pb.innerHTML = '';
+  for (let i = 1; i <= Math.min(totalPages, 8); i++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = () => { currentPage = i; renderTable(); };
+    pb.appendChild(btn);
+  }
+}
+
+// ─── DOWNLOAD ────────────────────────────────────────────
+function downloadFile() {
+  if (!allData.length) return;
+  const cols = ['Market', 'Site', 'Specific Problem', 'Time', 'Clear Time', 'Total Down time', 'Severity', 'AckType', 'NEID', 'Group'];
+  const sheetData = allData.map(r => ({
+    Market: r.Market, Site: r.Site, 'Specific Problem': r['Specific Problem'],
+    Time: r.Time, 'Clear Time': r['Clear Time'], 'Total Down time': r['Total Down time'],
+    Severity: r.Severity, AckType: r.AckType, 'NE ID': r.NEID, Group: r.Group
+  }));
+  const ws = XLSX.utils.json_to_sheet(sheetData);
+  ws['!cols'] = [8,22,42,18,18,14,10,10,16,12].map(w => ({ wch: w }));
   const range = XLSX.utils.decode_range(ws['!ref']);
   for (let C = range.s.c; C <= range.e.c; C++) {
-    const hCell = XLSX.utils.encode_cell({ r: 0, c: C });
-    if (ws[hCell]) ws[hCell].s = headerStyle;
+    const addr = XLSX.utils.encode_cell({ r: 0, c: C });
+    if (ws[addr]) ws[addr].s = {
+      font: { bold: true, color: { rgb: '000000' } },
+      fill: { fgColor: { rgb: 'FFFF00' } },
+      alignment: { horizontal: 'center', vertical: 'center' },
+      border: { top: {style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
+    };
   }
   for (let R = 1; R <= range.e.r; R++) {
     for (let C = range.s.c; C <= range.e.c; C++) {
-      const cell = XLSX.utils.encode_cell({ r: R, c: C });
-      if (ws[cell]) ws[cell].s = dataStyle;
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws[addr]) ws[addr] = { v: '' };
+      ws[addr].s = {
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: { top:{style:'thin'}, bottom:{style:'thin'}, left:{style:'thin'}, right:{style:'thin'} }
+      };
     }
   }
-
+  const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sites Recovered 24h');
+  XLSX.writeFile(wb, `${originalFileName}_processed_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
 
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  XLSX.writeFile(wb, `SitesRecovered_${today}.xlsx`, { bookSST: false, type: 'binary' });
+// ─── RESET ───────────────────────────────────────────────
+function resetAll() {
+  allData = []; filteredData = [];
+  fileInput.value = '';
+  document.getElementById('dropLabel').textContent = 'Click or drag & drop your file here';
+  document.getElementById('fileChip').style.display = 'none';
+  document.getElementById('dlBtn').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('navBadge').style.display = 'none';
+  document.getElementById('navFileInfo').textContent = 'No file loaded';
+  document.getElementById('emptyDash').style.display = 'block';
+  document.getElementById('dashContent').style.display = 'none';
+  clearLog();
+  log('Reset done. Upload a new file.', 'info');
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelector('[data-tab="upload"]').classList.add('active');
+  document.getElementById('page-upload').classList.add('active');
 }
 </script>
 </body>
